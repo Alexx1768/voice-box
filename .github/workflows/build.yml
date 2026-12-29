@@ -21,4 +21,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: voice-box-firmware
-          path: .esphome/build/voice-box/.pioenvs/voice-box/firmware*.bin
+          path: "**/firmware*.bin"
