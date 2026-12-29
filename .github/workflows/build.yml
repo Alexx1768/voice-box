@@ -15,10 +15,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Compile ESPHome
-        run: esphome compile voice-box.yaml
+        run: |
+          esphome compile voice-box.yaml
+          find .esphome -name "firmware*.bin" -exec cp {} . \;
 
       - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
           name: voice-box-firmware
-          path: "**/firmware*.bin"
+          path: firmware*.bin
