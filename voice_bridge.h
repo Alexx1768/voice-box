@@ -16,7 +16,7 @@ static bool vb_send_all(int sock, const void *buf, size_t len) {
   const uint8_t *p = (const uint8_t *)buf;
   size_t sent = 0;
   while (sent < len) {
-    int r = send(sock, p + sent, len - sent, 0);
+    int r = ::send(sock, p + sent, len - sent, 0);
     if (r <= 0) return false;
     sent += r;
   }
@@ -27,7 +27,7 @@ static bool vb_recv_all(int sock, void *buf, size_t len) {
   uint8_t *p = (uint8_t *)buf;
   size_t recvd = 0;
   while (recvd < len) {
-    int r = recv(sock, p + recvd, len - recvd, 0);
+    int r = ::recv(sock, p + recvd, len - recvd, 0);
     if (r <= 0) return false;
     recvd += r;
   }
@@ -43,13 +43,13 @@ static void vb_net_task(void *param) {
       dest_addr.sin_family = AF_INET;
       dest_addr.sin_port = htons(vb_port);
 
-      int s = socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
+      int s = ::socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
       if (s >= 0) {
-        if (connect(s, (struct sockaddr *)&dest_addr, sizeof(dest_addr)) == 0) {
+        if (::connect(s, (struct sockaddr *)&dest_addr, sizeof(dest_addr)) == 0) {
           vb_sock = s;
           ESP_LOGI("voice_bridge", "Подключено к телефону %s:%d!", vb_host, vb_port);
         } else {
-          close(s);
+          ::close(s);
           vTaskDelay(pdMS_TO_TICKS(3000));
           continue;
         }
@@ -62,7 +62,7 @@ static void vb_net_task(void *param) {
     uint8_t hdr[5];
     if (!vb_recv_all(vb_sock, hdr, 5)) {
       ESP_LOGW("voice_bridge", "Разрыв связи с телефоном, переподключаюсь...");
-      close(vb_sock);
+      ::close(vb_sock);
       vb_sock = -1;
       vTaskDelay(pdMS_TO_TICKS(2000));
       continue;
