@@ -35,7 +35,7 @@ static bool vb_recv_all(int sock, void *buf, size_t len) {
 }
 
 static void vb_net_task(void *param) {
-  uint8_t rx_buf[2048];
+  uint8_t rx_buf[1024];
   while (true) {
     if (vb_sock < 0) {
       struct sockaddr_in dest_addr = {};
@@ -79,7 +79,9 @@ static void vb_net_task(void *param) {
         size_t chunk = left > sizeof(rx_buf) ? sizeof(rx_buf) : left;
         if (!vb_recv_all(vb_sock, rx_buf, chunk)) break;
         if (vb_spk != nullptr) {
-          vb_spk->play(rx_buf, chunk);
+          while (vb_spk->play(rx_buf, chunk) == 0) {
+            vTaskDelay(pdMS_TO_TICKS(5));
+          }
         }
         left -= chunk;
       }
@@ -105,11 +107,12 @@ void voice_bridge_init(const char *host, int port, esphome::microphone::Micropho
     });
   }
 
-  xTaskCreatePinnedToCore(vb_net_task, "vb_net", 4096, nullptr, 5, nullptr, 0);
+  xTaskCreatePinnedToCore(vb_net_task, "vb_net", 16384, nullptr, 5, nullptr, 0);
 }
 
 void voice_bridge_start_record() {
   if (vb_sock >= 0) {
+    if (vb_mic != nullptr) vb_mic->start();
     uint8_t hdr[5] = {'S', 0, 0, 0, 0};
     if (vb_send_all(vb_sock, hdr, 5)) {
       vb_recording = true;
