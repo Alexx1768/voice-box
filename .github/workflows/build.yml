@@ -8,14 +8,14 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/esphome/esphome:latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Compile ESPHome
-        uses: esphome/build-action@v2
-        with:
-          yaml_file: voice-box.yaml
+        run: esphome compile voice-box.yaml
 
       - name: Upload firmware
         uses: actions/upload-artifact@v4
