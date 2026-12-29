@@ -1,26 +1,68 @@
-name: Build ESPHome Firmware
+esphome:
+  name: voice-box
+  friendly_name: "Умная колонка"
+  platformio_options:
+    board_build.flash_mode: dio
+  on_boot:
+    priority: 600
+    then:
+      - delay: 2s
+      - micro_wake_word.start:
+      - logger.log: "Система готова, микрофон слушает!"
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/esphome/esphome:latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+psram:
+  mode: octal
+  speed: 80MHz
 
-      - name: Compile ESPHome
-        run: |
-          esphome compile voice-box.yaml
-          find .esphome -name "firmware*.bin" -exec cp {} . \;
+logger:
 
-      - name: Upload firmware
-        uses: actions/upload-artifact@v4
-        with:
-          name: voice-box-firmware
-          path: firmware*.bin
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+i2s_audio:
+  - id: i2s_in
+    i2s_lrclk_pin: GPIO4
+    i2s_bclk_pin: GPIO5
+  - id: i2s_out
+    i2s_lrclk_pin: GPIO16
+    i2s_bclk_pin: GPIO15
+
+microphone:
+  - platform: i2s_audio
+    id: mic_inmp441
+    i2s_audio_id: i2s_in
+    adc_type: external
+    i2s_din_pin: GPIO6
+    channel: left
+    pdm: false
+    bits_per_sample: 32bit
+
+speaker:
+  - platform: i2s_audio
+    id: spk_pcm5102
+    i2s_audio_id: i2s_out
+    dac_type: external
+    i2s_dout_pin: GPIO7
+    channel: stereo
+    sample_rate: 16000
+    bits_per_sample: 16bit
+
+micro_wake_word:
+  microphone: mic_inmp441
+  models:
+    - model: okay_nabu
+  on_wake_word_detected:
+    - logger.log: "Кодовое слово услышано!"
+    - delay: 1s
+    - micro_wake_word.start:
