@@ -3,12 +3,16 @@ esphome:
   friendly_name: "Умная колонка"
   platformio_options:
     board_build.flash_mode: dio
+  includes:
+    - voice_bridge.h
   on_boot:
     priority: 600
     then:
-      - delay: 2s
+      - delay: 3s
+      - lambda: |-
+          voice_bridge_init("ws://192.168.0.12:8095", id(mic_inmp441), id(spk_pcm5102));
       - micro_wake_word.start:
-      - logger.log: "Система готова, микрофон слушает!"
+      - logger.log: "Колонка готова и подключена к 192.168.0.12:8095!"
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -16,6 +20,8 @@ esp32:
   flash_size: 16MB
   framework:
     type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP_WEBSOCKET_CLIENT_ENABLE: "y"
 
 psram:
   mode: octal
@@ -55,7 +61,7 @@ speaker:
     dac_type: external
     i2s_dout_pin: GPIO7
     channel: stereo
-    sample_rate: 16000
+    sample_rate: 24000
     bits_per_sample: 16bit
 
 micro_wake_word:
@@ -63,6 +69,12 @@ micro_wake_word:
   models:
     - model: okay_nabu
   on_wake_word_detected:
-    - logger.log: "Кодовое слово услышано!"
+    - logger.log: "Слушаю команду (4 сек)..."
+    - lambda: |-
+        voice_bridge_start_record();
+    - delay: 4s
+    - logger.log: "Отправляю голос на сервер..."
+    - lambda: |-
+        voice_bridge_stop_record();
     - delay: 1s
     - micro_wake_word.start:
