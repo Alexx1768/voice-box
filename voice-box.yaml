@@ -10,9 +10,9 @@ esphome:
     then:
       - delay: 3s
       - lambda: |-
-          voice_bridge_init("ws://192.168.0.12:8095", id(mic_inmp441), id(spk_pcm5102));
+          voice_bridge_init("192.168.0.12", 8096, id(mic_inmp441), id(spk_pcm5102));
       - micro_wake_word.start:
-      - logger.log: "Колонка готова и подключена к 192.168.0.12:8095!"
+      - logger.log: "Колонка готова и подключена к 192.168.0.12!"
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -20,8 +20,6 @@ esp32:
   flash_size: 16MB
   framework:
     type: esp-idf
-    sdkconfig_options:
-      CONFIG_ESP_WEBSOCKET_CLIENT_ENABLE: "y"
 
 psram:
   mode: octal
